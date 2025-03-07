@@ -1,0 +1,10 @@
+AppData/
+Desktop/
+Documents/
+Downloads/
+OneDrive/
+*.log
+*.ini
+ntuser.*
+.vscode/
+node_modules/
