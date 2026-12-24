@@ -1,0 +1,76 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() && (
+        ('admin' in request.auth.token && request.auth.token.admin == true) ||
+        (
+          firestore.exists(/databases/(default)/documents/profiles/$(request.auth.uid)) &&
+          firestore.get(/databases/(default)/documents/profiles/$(request.auth.uid)).data.role == 'admin'
+        )
+      );
+    }
+
+    function hasValidOwnerMetadata() {
+      return request.resource.metadata != null &&
+        'ownerId' in request.resource.metadata &&
+        request.resource.metadata.ownerId == request.auth.uid;
+    }
+
+    function isAllowedCvType() {
+      return request.resource.contentType != null && (
+        request.resource.contentType == 'application/pdf' ||
+        request.resource.contentType == 'application/msword' ||
+        request.resource.contentType == 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' ||
+        request.resource.contentType.matches('image/.*')
+      );
+    }
+
+    // Public images (services, partner teams)
+    match /callfix-images/{folder}/{fileName} {
+      allow read: if true;
+      allow create: if isAuthenticated()
+        && request.resource.size <= 5 * 1024 * 1024
+        && request.resource.contentType != null
+        && request.resource.contentType.matches('image/.*')
+        && hasValidOwnerMetadata();
+      allow update: if isAdmin() || (
+        isAuthenticated() &&
+        resource.metadata != null &&
+        resource.metadata.ownerId == request.auth.uid &&
+        hasValidOwnerMetadata()
+      );
+      allow delete: if isAdmin() || (
+        isAuthenticated() &&
+        resource.metadata != null &&
+        resource.metadata.ownerId == request.auth.uid
+      );
+    }
+
+    // Private candidate CVs (never publicly readable)
+    match /callfix-cvs/applications/{fileName} {
+      allow create: if request.resource.size <= 10 * 1024 * 1024
+        && isAllowedCvType()
+        && (
+          isAuthenticated()
+            ? hasValidOwnerMetadata()
+            : (request.resource.metadata == null || !('ownerId' in request.resource.metadata))
+        );
+      allow read, delete: if isAdmin() || (
+        isAuthenticated() &&
+        resource.metadata != null &&
+        resource.metadata.ownerId == request.auth.uid
+      );
+      allow update: if isAdmin();
+    }
+
+    // Deny everything else
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

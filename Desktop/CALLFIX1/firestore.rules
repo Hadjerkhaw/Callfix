@@ -1,0 +1,492 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// This security rules file assumes the following Cloud Firestore data structures
+// for the CALLFIX application:
+//
+// 1. Collection: profiles
+//    Document ID: {userId} (matches Firebase Auth UID)
+//    Fields:
+//      - first_name: string (required, max 100 chars)
+//      - last_name: string (required, max 100 chars)
+//      - email: string (required, valid email or empty string, max 254 chars)
+//      - phone: string | null (optional, max 30 chars)
+//      - role: string (required, 'user' | 'provider' | 'admin')
+//      - avatar_url: string | null (optional, valid http/https URL, max 2048 chars)
+//      - created_at: timestamp (required, immutable)
+//      - updated_at: timestamp (required)
+//
+// 2. Collection: services
+//    Document ID: {serviceId}
+//    Fields:
+//      - user_id: string (required, owner UID, immutable for non-admins)
+//      - title: string (required, 1..200 chars)
+//      - short_description: string (required, 1..500 chars)
+//      - full_description: string (required, 1..5000 chars)
+//      - category: string (required, 1..100 chars)
+//      - price: number | null (optional, 0..10000000)
+//      - image_url: string | null (optional, valid http/https URL, max 2048 chars)
+//      - provider_name: string | null (optional, max 150 chars)
+//      - provider_phone: string | null (optional, max 30 chars)
+//      - provider_email: string | null (optional, valid email, max 254 chars)
+//      - provider_address: string | null (optional, max 300 chars)
+//      - created_at: timestamp (required, immutable)
+//      - updated_at: timestamp (required)
+//
+// 3. Collection: partner_teams
+//    Document ID: {teamId}
+//    Fields:
+//      - user_id: string (required, owner UID, immutable for non-admins)
+//      - title: string (required, 1..200 chars)
+//      - image_url: string | null (optional, valid http/https URL, max 2048 chars)
+//      - services: list (required, max 50 items)
+//      - roles: list (required, max 50 items)
+//      - contact_phone: string (required, 1..30 chars)
+//      - contact_email: string (required, valid email, max 254 chars)
+//      - created_at: timestamp (required, immutable)
+//      - updated_at: timestamp (required)
+//
+// 4. Collection: training_institutions
+//    Document ID: {instId}
+//    Fields:
+//      - name: string (required, 1..200 chars)
+//      - location: string (required, 1..300 chars)
+//      - specialties: list (required, max 50 items)
+//      - phone_numbers: list (required, max 20 items)
+//      - description: string | null (optional, max 3000 chars)
+//      - website: string | null (optional, valid http/https URL, max 2048 chars)
+//      - created_at: timestamp (required, immutable)
+//
+// 5. Collection: candidate_applications
+//    Document ID: {appId}
+//    Fields:
+//      - user_id: string | null (required, null or submitter UID, immutable)
+//      - first_name: string (required, 1..100 chars)
+//      - last_name: string (required, 1..100 chars)
+//      - phone: string (required, 1..30 chars)
+//      - email: string (required, valid email, max 254 chars)
+//      - position: string (required, 1..200 chars)
+//      - cv_path: string | null (optional, max 500 chars)
+//      - cv_filename: string | null (optional, max 255 chars)
+//      - status: string (required, 'pending' | 'accepted' | 'rejected')
+//      - reviewed_by: string | null (optional, admin UID)
+//      - reviewed_at: timestamp | null (optional)
+//      - created_at: timestamp (required, immutable)
+//      - updated_at: timestamp (required)
+//
+// 6. Collection: reviews
+//    Document ID: {reviewId}
+//    Fields:
+//      - user_id: string (required, owner UID, immutable for non-admins)
+//      - author_name: string (required, 1..120 chars)
+//      - service_label: string (required, 1..150 chars)
+//      - rating: int (required, 1..5)
+//      - comment: string (required, 1..2000 chars)
+//      - avatar_url: string | null (optional, valid http/https URL, max 2048 chars)
+//      - created_at: timestamp (required, immutable)
+//
+// 7. Collection: emergency_tips
+//    Document ID: {tipId}
+//    Fields:
+//      - user_id: string | null (required, null or submitter UID, immutable)
+//      - title: string (required, 1..200 chars)
+//      - slug: string (required, 1..200 chars)
+//      - description: string (required, 1..5000 chars)
+//      - icon_symbol: string (required, 1..16 chars)
+//      - icon_class: string (required, 1..50 chars)
+//      - time_required: string (required, 1..100 chars)
+//      - difficulty: string (required, 'Facile' | 'Modéré' | 'Difficile' | 'Critique')
+//      - steps: list (required, max 50 items)
+//      - materials: list (required, max 50 items)
+//      - warnings: list (required, max 50 items)
+//      - submitter_email: string | null (optional, valid email or empty, max 254 chars)
+//      - is_user_submitted: bool (required)
+//      - status: string (required, 'pending' | 'approved' | 'rejected')
+//      - reviewed_by: string | null (optional, admin UID)
+//      - reviewed_at: timestamp | null (optional)
+//      - created_at: timestamp (required, immutable)
+//      - updated_at: timestamp (required)
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    // Check if the user is authenticated
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // Check if user owns the resource (for path-keyed user documents)
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // Check if the authenticated user is an admin via custom claim or profile role
+    function isAdmin() {
+      return request.auth != null && (
+        ('admin' in request.auth.token && request.auth.token.admin == true) ||
+        (
+          exists(/databases/$(database)/documents/profiles/$(request.auth.uid)) &&
+          get(/databases/$(database)/documents/profiles/$(request.auth.uid)).data.role == 'admin'
+        )
+      );
+    }
+
+    // Check if user_id on create matches authenticated user
+    function uidUnchanged() {
+      return !('user_id' in request.resource.data) ||
+        request.resource.data.user_id == request.auth.uid;
+    }
+
+    // Ensure user_id is not modified on update
+    function uidNotModified() {
+      return !('user_id' in request.resource.data) ||
+        request.resource.data.user_id == resource.data.user_id;
+    }
+
+    // Validate required fields exist
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    // Validate that the document contains only the allowed fields
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    // Validate that immutable fields have not changed on update
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    // Validate string length bounds
+    function validString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    // Validate URL format (must start with https:// or http://)
+    function isValidUrl(url) {
+      return url is string &&
+        url.size() <= 2048 &&
+        (url.matches('^https://.*') || url.matches('^http://.*'));
+    }
+
+    // Validate email format
+    function isValidEmail(email) {
+      return email is string &&
+        email.size() <= 254 &&
+        email.matches('^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$');
+    }
+
+    // Validate nullable optional string with length bounds
+    function isValidOptionalNullableString(data, field, maxLen) {
+      return !(field in data) ||
+        data[field] == null ||
+        (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    // Validate nullable optional URL
+    function isValidOptionalNullableUrl(data, field) {
+      return !(field in data) ||
+        data[field] == null ||
+        isValidUrl(data[field]);
+    }
+
+    // Validate nullable optional email
+    function isValidOptionalNullableEmail(data, field) {
+      return !(field in data) ||
+        data[field] == null ||
+        isValidEmail(data[field]);
+    }
+
+    // Validate list type and max size
+    function isValidList(listVal, maxSize) {
+      return listVal is list && listVal.size() <= maxSize;
+    }
+
+    // Validate anonymous or authenticated submitter user_id
+    function isValidSubmitterUserId(data) {
+      return request.auth == null
+        ? data.user_id == null
+        : (data.user_id == null || data.user_id == request.auth.uid);
+    }
+
+    // ===============================================================
+    // Domain Validators (Used in BOTH create and update)
+    // ===============================================================
+
+    function isValidProfile(data) {
+      return hasOnlyAllowedFields([
+        'first_name', 'last_name', 'email', 'phone',
+        'role', 'avatar_url', 'created_at', 'updated_at'
+      ]) &&
+      hasRequiredFields([
+        'first_name', 'last_name', 'email', 'role', 'created_at', 'updated_at'
+      ]) &&
+      validString(data.first_name, 0, 100) &&
+      validString(data.last_name, 0, 100) &&
+      data.email is string && data.email.size() <= 254 &&
+      (data.email == '' || isValidEmail(data.email)) &&
+      isValidOptionalNullableString(data, 'phone', 30) &&
+      data.role in ['user', 'provider', 'admin'] &&
+      isValidOptionalNullableUrl(data, 'avatar_url') &&
+      data.created_at is timestamp &&
+      data.updated_at is timestamp;
+    }
+
+    function isValidService(data) {
+      return hasOnlyAllowedFields([
+        'user_id', 'title', 'short_description', 'full_description',
+        'category', 'price', 'image_url', 'provider_name',
+        'provider_phone', 'provider_email', 'provider_address',
+        'created_at', 'updated_at'
+      ]) &&
+      hasRequiredFields([
+        'user_id', 'title', 'short_description', 'full_description',
+        'category', 'created_at', 'updated_at'
+      ]) &&
+      validString(data.user_id, 1, 128) &&
+      validString(data.title, 1, 200) &&
+      validString(data.short_description, 1, 500) &&
+      validString(data.full_description, 1, 5000) &&
+      validString(data.category, 1, 100) &&
+      (!('price' in data) || data.price == null || (data.price is number && data.price >= 0 && data.price <= 10000000)) &&
+      isValidOptionalNullableUrl(data, 'image_url') &&
+      isValidOptionalNullableString(data, 'provider_name', 150) &&
+      isValidOptionalNullableString(data, 'provider_phone', 30) &&
+      isValidOptionalNullableEmail(data, 'provider_email') &&
+      isValidOptionalNullableString(data, 'provider_address', 300) &&
+      data.created_at is timestamp &&
+      data.updated_at is timestamp;
+    }
+
+    function isValidPartnerTeam(data) {
+      return hasOnlyAllowedFields([
+        'user_id', 'title', 'image_url', 'services', 'roles',
+        'contact_phone', 'contact_email', 'created_at', 'updated_at'
+      ]) &&
+      hasRequiredFields([
+        'user_id', 'title', 'services', 'roles',
+        'contact_phone', 'contact_email', 'created_at', 'updated_at'
+      ]) &&
+      validString(data.user_id, 1, 128) &&
+      validString(data.title, 1, 200) &&
+      isValidOptionalNullableUrl(data, 'image_url') &&
+      isValidList(data.services, 50) &&
+      isValidList(data.roles, 50) &&
+      validString(data.contact_phone, 1, 30) &&
+      isValidEmail(data.contact_email) &&
+      data.created_at is timestamp &&
+      data.updated_at is timestamp;
+    }
+
+    function isValidTrainingInstitution(data) {
+      return hasOnlyAllowedFields([
+        'name', 'location', 'specialties', 'phone_numbers',
+        'description', 'website', 'created_at'
+      ]) &&
+      hasRequiredFields([
+        'name', 'location', 'specialties', 'phone_numbers', 'created_at'
+      ]) &&
+      validString(data.name, 1, 200) &&
+      validString(data.location, 1, 300) &&
+      isValidList(data.specialties, 50) &&
+      isValidList(data.phone_numbers, 20) &&
+      isValidOptionalNullableString(data, 'description', 3000) &&
+      isValidOptionalNullableUrl(data, 'website') &&
+      data.created_at is timestamp;
+    }
+
+    function isValidCandidateApplication(data) {
+      return hasOnlyAllowedFields([
+        'user_id', 'first_name', 'last_name', 'phone', 'email',
+        'position', 'cv_path', 'cv_filename', 'status',
+        'reviewed_by', 'reviewed_at', 'created_at', 'updated_at'
+      ]) &&
+      hasRequiredFields([
+        'user_id', 'first_name', 'last_name', 'phone', 'email',
+        'position', 'status', 'created_at', 'updated_at'
+      ]) &&
+      (data.user_id == null || validString(data.user_id, 1, 128)) &&
+      validString(data.first_name, 1, 100) &&
+      validString(data.last_name, 1, 100) &&
+      validString(data.phone, 1, 30) &&
+      isValidEmail(data.email) &&
+      validString(data.position, 1, 200) &&
+      isValidOptionalNullableString(data, 'cv_path', 500) &&
+      isValidOptionalNullableString(data, 'cv_filename', 255) &&
+      data.status in ['pending', 'accepted', 'rejected'] &&
+      isValidOptionalNullableString(data, 'reviewed_by', 128) &&
+      (!('reviewed_at' in data) || data.reviewed_at == null || data.reviewed_at is timestamp) &&
+      data.created_at is timestamp &&
+      data.updated_at is timestamp;
+    }
+
+    function isValidReview(data) {
+      return hasOnlyAllowedFields([
+        'user_id', 'author_name', 'service_label', 'rating',
+        'comment', 'avatar_url', 'created_at'
+      ]) &&
+      hasRequiredFields([
+        'user_id', 'author_name', 'service_label', 'rating',
+        'comment', 'created_at'
+      ]) &&
+      validString(data.user_id, 1, 128) &&
+      validString(data.author_name, 1, 120) &&
+      validString(data.service_label, 1, 150) &&
+      data.rating is int && data.rating >= 1 && data.rating <= 5 &&
+      validString(data.comment, 1, 2000) &&
+      isValidOptionalNullableUrl(data, 'avatar_url') &&
+      data.created_at is timestamp;
+    }
+
+    function isValidEmergencyTip(data) {
+      return hasOnlyAllowedFields([
+        'user_id', 'title', 'slug', 'description', 'icon_symbol',
+        'icon_class', 'time_required', 'difficulty', 'steps',
+        'materials', 'warnings', 'submitter_email', 'is_user_submitted',
+        'status', 'reviewed_by', 'reviewed_at', 'created_at', 'updated_at'
+      ]) &&
+      hasRequiredFields([
+        'user_id', 'title', 'slug', 'description', 'icon_symbol',
+        'icon_class', 'time_required', 'difficulty', 'steps',
+        'materials', 'warnings', 'is_user_submitted', 'status',
+        'created_at', 'updated_at'
+      ]) &&
+      (data.user_id == null || validString(data.user_id, 1, 128)) &&
+      validString(data.title, 1, 200) &&
+      validString(data.slug, 1, 200) &&
+      validString(data.description, 1, 5000) &&
+      validString(data.icon_symbol, 1, 16) &&
+      validString(data.icon_class, 1, 50) &&
+      validString(data.time_required, 1, 100) &&
+      data.difficulty in ['Facile', 'Modéré', 'Difficile', 'Critique'] &&
+      isValidList(data.steps, 50) &&
+      isValidList(data.materials, 50) &&
+      isValidList(data.warnings, 50) &&
+      (!('submitter_email' in data) || data.submitter_email == null ||
+        data.submitter_email == '' || isValidEmail(data.submitter_email)) &&
+      data.is_user_submitted is bool &&
+      data.status in ['pending', 'approved', 'rejected'] &&
+      isValidOptionalNullableString(data, 'reviewed_by', 128) &&
+      (!('reviewed_at' in data) || data.reviewed_at == null || data.reviewed_at is timestamp) &&
+      data.created_at is timestamp &&
+      data.updated_at is timestamp;
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    // 1. User Profiles (PII protected: owner or admin only)
+    match /profiles/{userId} {
+      allow read: if isAuthenticated() && (isOwner(userId) || isAdmin());
+      allow create: if isOwner(userId) &&
+        request.resource.data.role == 'user' &&
+        isValidProfile(request.resource.data);
+      allow update: if isAuthenticated() &&
+        ((isOwner(userId) && request.resource.data.role == resource.data.role) || isAdmin()) &&
+        areImmutableFieldsUnchanged(['created_at']) &&
+        isValidProfile(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    // 2. Services (public catalog; owner or admin can manage)
+    match /services/{serviceId} {
+      allow read: if true;
+      allow create: if isAuthenticated() &&
+        request.resource.data.user_id == request.auth.uid &&
+        isValidService(request.resource.data);
+      allow update: if isAuthenticated() &&
+        ((resource.data.user_id == request.auth.uid && request.resource.data.user_id == resource.data.user_id) || isAdmin()) &&
+        areImmutableFieldsUnchanged(['created_at']) &&
+        isValidService(request.resource.data);
+      allow delete: if isAuthenticated() &&
+        (resource.data.user_id == request.auth.uid || isAdmin());
+    }
+
+    // 3. Partner Teams (public catalog; owner or admin can manage)
+    match /partner_teams/{teamId} {
+      allow read: if true;
+      allow create: if isAuthenticated() &&
+        request.resource.data.user_id == request.auth.uid &&
+        isValidPartnerTeam(request.resource.data);
+      allow update: if isAuthenticated() &&
+        ((resource.data.user_id == request.auth.uid && request.resource.data.user_id == resource.data.user_id) || isAdmin()) &&
+        areImmutableFieldsUnchanged(['created_at']) &&
+        isValidPartnerTeam(request.resource.data);
+      allow delete: if isAuthenticated() &&
+        (resource.data.user_id == request.auth.uid || isAdmin());
+    }
+
+    // 4. Training Institutions (public read; admin-only write)
+    match /training_institutions/{instId} {
+      allow read: if true;
+      allow create: if isAdmin() &&
+        isValidTrainingInstitution(request.resource.data);
+      allow update: if isAdmin() &&
+        areImmutableFieldsUnchanged(['created_at']) &&
+        isValidTrainingInstitution(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    // 5. Candidate Applications (anyone can submit pending; admin or submitter can read; admin-only update/delete)
+    match /candidate_applications/{appId} {
+      allow read: if isAdmin() ||
+        (isAuthenticated() && resource.data.user_id == request.auth.uid);
+      allow create: if request.resource.data.status == 'pending' &&
+        isValidSubmitterUserId(request.resource.data) &&
+        (!('reviewed_by' in request.resource.data) || request.resource.data.reviewed_by == null) &&
+        (!('reviewed_at' in request.resource.data) || request.resource.data.reviewed_at == null) &&
+        isValidCandidateApplication(request.resource.data);
+      allow update: if isAdmin() &&
+        areImmutableFieldsUnchanged(['created_at', 'user_id']) &&
+        isValidCandidateApplication(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    // 6. Client Reviews (public read; authenticated owner create/update/delete; admin update/delete)
+    match /reviews/{reviewId} {
+      allow read: if true;
+      allow create: if isAuthenticated() &&
+        request.resource.data.user_id == request.auth.uid &&
+        isValidReview(request.resource.data);
+      allow update: if isAuthenticated() &&
+        ((resource.data.user_id == request.auth.uid && request.resource.data.user_id == resource.data.user_id) || isAdmin()) &&
+        areImmutableFieldsUnchanged(['created_at']) &&
+        isValidReview(request.resource.data);
+      allow delete: if isAuthenticated() &&
+        (resource.data.user_id == request.auth.uid || isAdmin());
+    }
+
+    // 7. Emergency Tips (approved/owner/admin read; anyone can submit pending; admin-only update/delete)
+    match /emergency_tips/{tipId} {
+      allow read: if resource.data.status == 'approved' ||
+        (isAuthenticated() && resource.data.user_id == request.auth.uid) ||
+        isAdmin();
+      allow create: if request.resource.data.status == 'pending' &&
+        request.resource.data.is_user_submitted == true &&
+        isValidSubmitterUserId(request.resource.data) &&
+        (!('reviewed_by' in request.resource.data) || request.resource.data.reviewed_by == null) &&
+        (!('reviewed_at' in request.resource.data) || request.resource.data.reviewed_at == null) &&
+        isValidEmergencyTip(request.resource.data);
+      allow update: if isAdmin() &&
+        areImmutableFieldsUnchanged(['created_at', 'user_id']) &&
+        isValidEmergencyTip(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    // 8. Default Deny all other paths
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
