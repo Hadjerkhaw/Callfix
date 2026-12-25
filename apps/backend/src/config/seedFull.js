@@ -1,7 +1,7 @@
 const bcrypt = require('bcryptjs');
 const { createPool } = require('./db');
 
-function makeSvgImage(title, subtitle, bg1, bg2, emoji) {
+function makeSvgImage(_title, _subtitle, bg1, bg2, emoji) {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="500" viewBox="0 0 800 500">
   <defs>
     <linearGradient id="g" x1="0%" y1="0%" x2="100%" y2="100%">
@@ -12,9 +12,7 @@ function makeSvgImage(title, subtitle, bg1, bg2, emoji) {
   <rect width="800" height="500" fill="url(#g)"/>
   <circle cx="680" cy="110" r="140" fill="rgba(255,255,255,0.08)"/>
   <circle cx="120" cy="420" r="180" fill="rgba(255,255,255,0.06)"/>
-  <text x="400" y="210" font-size="96" text-anchor="middle" dominant-baseline="middle">${emoji}</text>
-  <text x="400" y="320" font-family="Segoe UI, Arial, sans-serif" font-size="38" font-weight="bold" fill="#ffffff" text-anchor="middle">${title}</text>
-  <text x="400" y="370" font-family="Segoe UI, Arial, sans-serif" font-size="22" fill="rgba(255,255,255,0.85)" text-anchor="middle">${subtitle}</text>
+  <text x="400" y="155" font-size="96" text-anchor="middle" dominant-baseline="middle">${emoji}</text>
 </svg>`;
   return Buffer.from(svg, 'utf8');
 }

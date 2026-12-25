@@ -1,95 +1,77 @@
 <template>
+  <div class="about-page">
+    <Header />
 
- <div>
-          <Header />
+    <section class="about-hero">
+      <div class="about-hero-inner">
+        <span class="about-badge">CallFix</span>
+        <h1>Demandes de réparation simplifiées</h1>
+        <p>
+          Nous mettons en relation les particuliers avec des professionnels qualifiés et vérifiés pour tous vos besoins du quotidien.
+        </p>
+      </div>
+    </section>
 
+    <main class="about-sections">
+      <article class="about-card">
+        <div class="about-media">
+          <img src="../assets/images/first.png" alt="À propos de CallFix" />
         </div>
+        <div class="about-body">
+          <span class="section-tag">01 — Qui sommes-nous</span>
+          <h2>À propos de nous</h2>
+          <p class="about-lead">Demandes de réparation simplifiées.</p>
+          <p>
+            Chez CallFix, nous simplifions votre quotidien en vous mettant en relation avec des professionnels qualifiés pour tous vos besoins en services à domicile : plomberie, réparation électrique, peinture, garde d'enfants, coiffure, maintenance des appareils, et bien plus encore.
+          </p>
+          <p>
+            Notre objectif est de fournir un service rapide, fiable et de confiance, garantissant que chaque problème domestique soit résolu avec facilité et efficacité.
+          </p>
+        </div>
+      </article>
 
-   <section class="Hero inline gap-2">
-     <div class="Wrapper block content-3">
-       <div class="Visual block-center-center">
-         <picture class="FirstPic">
-           <img src="../assets/images/first.png" alt="Stories Unveiled" />
-         </picture>
-         <picture class="SecondPic">
-           <img src="../assets/images/fast.png" alt="Celebrating Life Together" />
-         </picture>
-         <picture class="ThirdPic">
-           <img src="../assets/images/third.png" alt="The Art of Giving" />
-         </picture>
-       </div>
-     </div>
+      <article class="about-card reverse">
+        <div class="about-media">
+          <img src="../assets/images/fast.png" alt="Notre histoire" />
+        </div>
+        <div class="about-body">
+          <span class="section-tag">02 — Parcours</span>
+          <h2>Notre histoire</h2>
+          <p class="about-lead">Seulement le meilleur, à votre service.</p>
+          <p>
+            Tout a commencé avec une idée simple : faciliter la connexion des clients avec des professionnels qualifiés. Trouver un expert fiable et disponible était souvent un défi.
+          </p>
+          <p>
+            C'est pourquoi nous avons créé CallFix — une plateforme qui simplifie la recherche de professionnels à domicile tout en offrant aux artisans plus de visibilité et d'opportunités de travail. Aujourd'hui, CallFix est une communauté en croissance où clients et prestataires collaborent en toute confiance.
+          </p>
+        </div>
+      </article>
 
-     <div class="Content block">
-       <div id="StoriesUnveiled" class="FirstLockup block-center-start">
-         <div class="block gap-3">
-           <h3>À propos de nous</h3> 
-           <div class="subhead">
-             Demandes de réparation simplifiées.
-           </div>
-           Chez CallFix, nous simplifions votre quotidien en vous mettant en relation avec des professionnels qualifiés pour tous vos besoins en services à domicile, y compris la plomberie, la réparation électrique, la peinture, la garde d'enfants, la coiffure, la maintenance des appareils, et bien plus encore.
-           <br><br>
-           Notre objectif est de fournir un service rapide, fiable et de confiance, garantissant que chaque problème domestique soit résolu avec facilité et efficacité.
-         </div>
-       </div>
-       <div id="CelebratingLifeTogether" class="SecondLockup block-center-start">
-         <div class="block gap-3">
-           <h3>Notre histoire</h3>
-           <div class="subhead">Seulement le meilleur, à votre service.</div>
-           <p>
-             Tout a commencé avec une idée simple : faciliter la connexion des clients avec des professionnels qualifiés. Trouver un expert fiable et disponible était souvent un défi.
-             <br><br>
-             C'est pourquoi nous avons créé CallFix – une plateforme qui simplifie la recherche de professionnels à domicile tout en offrant aux artisans plus de visibilité et d'opportunités de travail.
-             <br><br>
-             Aujourd'hui, CallFix est une communauté en croissance où les clients et les prestataires de services peuvent se connecter facilement pour des services de qualité.
-           </p>
-         </div>
-       </div>
-       <div id="TheArtofGiving" class="ThirdLockup block-center-start">
-         <div class="block gap-3">
-           <h3>Nos valeurs</h3>
-           <div class="subhead">Principes directeurs derrière tout ce que nous faisons.</div>
-           <p>
-             Chez CallFix, nous croyons au professionnalisme, à la transparence et au respect – tant pour nos clients que pour les prestataires de services avec lesquels nous collaborons.
-             <br><br>
-             Nous nous engageons à bâtir la confiance, à offrir de la qualité et à nous améliorer continuellement pour répondre à vos besoins évolutifs.
-           </p>
-         </div>
-       </div>
-     </div>
-
-     <div class="pagination block-center-center content-full">
-       <div class="inline gap-3">
-         <a href="#StoriesUnveiled"></a>
-         <a href="#CelebratingLifeTogether"></a>
-         <a href="#TheArtofGiving"></a>
-       </div>
-     </div>
-   </section>
+      <article class="about-card">
+        <div class="about-media">
+          <img src="../assets/images/third.png" alt="Nos valeurs" />
+        </div>
+        <div class="about-body">
+          <span class="section-tag">03 — Engagements</span>
+          <h2>Nos valeurs</h2>
+          <p class="about-lead">Principes directeurs derrière tout ce que nous faisons.</p>
+          <p>
+            Chez CallFix, nous croyons au professionnalisme, à la transparence et au respect — tant pour nos clients que pour les prestataires de services avec lesquels nous collaborons.
+          </p>
+          <p>
+            Nous nous engageons à bâtir la confiance, à offrir de la qualité et à nous améliorer continuellement pour répondre à vos besoins évolutifs.
+          </p>
+          <div class="about-cta">
+            <router-link to="/services" class="cta-primary">Découvrir nos services</router-link>
+            <router-link to="/" class="cta-secondary">Rejoindre CallFix</router-link>
+          </div>
+        </div>
+      </article>
+    </main>
+  </div>
 </template>
 
-
-
-
 <script setup>
-  import Header from '../components/Header.vue';
-import { onMounted, onBeforeUnmount } from 'vue';
-
-onMounted(() => {
-  const link = document.createElement('link');
-  link.rel = 'stylesheet';
-  link.href = new URL('../views/about.css', import.meta.url).href;
-  link.id = 'about-page-style';
-  document.head.appendChild(link);
-});
-
-onBeforeUnmount(() => {
-  const existing = document.getElementById('about-page-style');
-  if (existing) {
-    existing.remove();
-  }
-});
+import Header from '../components/Header.vue';
+import './about.css';
 </script>
-
-
-
