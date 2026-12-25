@@ -1,82 +1,9 @@
 
 
 @import 'https://unpkg.com/open-props@1.6.14' layer(design-system.tokens);
-@import 'https://unpkg.com/open-props@1.6.14/normalize.dark.min.css' layer(design-system.normalize);
-
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@200..900&family=Pacifico&display=swap');
-
 @import 'https://www.unpkg.com/layout-craft@0.1.1/dist/utilities.css'
   layer(design.utilities);
-
-
-
-
-
-
-
-/* HEADER */
-.header {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  background:#F3F9FF;
-  color: #123456;
-  padding: 15px 30px;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  z-index: 999;
-
-}
-.header-left {
-  display: flex;
-  align-items: center;
-}
-.logo-img {
-  width: 40px;
-  margin-right: 10px;
-}
-.logo-text {
-  font-family: Impact, Charcoal, sans-serif;
-  font-size: 24px;
-  color: var(--main-color);
-}
-.header-center {
-  display: flex;
-  gap: 20px;
-}
-.header-center a {
-  text-decoration: none;
-  color: #123456;
-  font-size: 16px;
-}
-.header-right .sign-in {
-  background: #123456;
-  padding: 6px 16px;
-  border: none;
-  border-radius: 5px;
-  color: white;
-  cursor: pointer;
-}
-.header-right button {
-  border-radius: 8px;
-  border: 1px solid transparent;
-  padding: 0.6em 1.2em;
-  font-size: 1em;
-  font-weight: 500;
-  font-family: inherit;
-  background-color: #123456;
-  cursor: pointer;
-  transition: border-color 0.25s;
-}
-.header-right button:hover {
-  background-color: #12345670;
-}
-
-.header-right button:focus-visible {
-  outline: 4px auto -webkit-focus-ring-color;
-}
 
 
 @layer base.normalize-overrides {
@@ -112,6 +39,9 @@
   }
 
   .Hero {
+    padding-top: 68px;
+    background-color: #F3F9FF;
+    color: #0f172a;
     @media (width >= 1024px) {
       grid-template-columns: 1.5fr 1fr;
       --_gap: var(--size-10);

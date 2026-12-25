@@ -83,6 +83,9 @@
             Don't have an account?
             <router-link to="/signup">Sign up here</router-link>
           </p>
+          <p class="signup-text" style="margin-top: 8px;">
+            <router-link to="/home">← Retour à l'accueil</router-link>
+          </p>
         </div>
       </div>
     </div>
@@ -197,8 +200,9 @@ async function handleForgotPassword() {
 }
 
 .logo-img {
-  position: relative;
-  left: 5px;
+  width: 44px;
+  height: 44px;
+  object-fit: contain;
 }
 
 .form-container {

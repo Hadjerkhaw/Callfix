@@ -5,10 +5,21 @@ exports.getStats = async (_req, res) => {
   const { rows } = await query(`
     select
       (select count(*)::int from users) as users,
+      (select count(*)::int from users where role = 'admin') as admins,
+      (select count(distinct user_id)::int from (
+        select user_id from services where user_id is not null
+        union
+        select user_id from partner_teams where user_id is not null
+      ) w) as workers,
+      (select count(*)::int from users u where u.role = 'user'
+        and not exists (select 1 from services s where s.user_id = u.id)
+        and not exists (select 1 from partner_teams pt where pt.user_id = u.id)
+      ) as clients,
       (select count(*)::int from services) as services,
       (select count(*)::int from candidate_applications) as applications,
       (select count(*)::int from candidate_applications where status = 'pending') as pending_applications,
       (select count(*)::int from reviews) as reviews,
+      (select count(*)::int from reviews where status = 'pending') as pending_reviews,
       (select count(*)::int from emergency_tips where status = 'approved') as approved_tips,
       (select count(*)::int from emergency_tips where status = 'pending') as pending_tips,
       (select count(*)::int from partner_teams) as partner_teams,

@@ -72,7 +72,10 @@
           </div>
 
           <div class="secondary-stats">
-            <span>Avis clients : <strong>{{ stats.reviews }}</strong></span>
+            <span>Admins : <strong>{{ stats.admins }}</strong></span>
+            <span>Prestataires : <strong>{{ stats.workers }}</strong></span>
+            <span>Clients : <strong>{{ stats.clients }}</strong></span>
+            <span>Avis clients : <strong>{{ stats.reviews }}</strong> ({{ stats.pending_reviews }} en attente)</span>
             <span>Conseils approuvés : <strong>{{ stats.approved_tips }}</strong></span>
             <span>Équipes partenaires : <strong>{{ stats.partner_teams }}</strong></span>
             <span>Écoles : <strong>{{ stats.institutions }}</strong></span>
@@ -395,10 +398,14 @@ const tabs = [
 
 const stats = ref({
   users: 0,
+  admins: 0,
+  workers: 0,
+  clients: 0,
   services: 0,
   applications: 0,
   pending_applications: 0,
   reviews: 0,
+  pending_reviews: 0,
   approved_tips: 0,
   pending_tips: 0,
   partner_teams: 0,

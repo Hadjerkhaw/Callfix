@@ -1,10 +1,8 @@
 
 
   .container {
-  
     padding: 20px;
     font-family: Arial, sans-serif;
-    max-height: 100vh;
     display: flex;
     align-items: center;
     justify-content: center;

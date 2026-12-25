@@ -884,33 +884,17 @@ export default {
 };
 </script>
 
-<style>
+<style scoped>
 /* Reset and Base Styles */
-* {
-  margin: 0;
-  padding: 0;
-  box-sizing: border-box;
-  
-}
-
-body {
+.app {
+  padding-top: 68px;
   font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
   line-height: 1.6;
   color: #333;
   background-color: #f8f9fa;
-    width: 100%;
-}
-
-.app {
-width: 100%;
-
+  min-height: 100vh;
+  width: 100%;
   position: relative;
-}
-#app {
-   width: 100%;
-    margin: 0 0;
-    padding-top: 50px;
-    text-align: center;
 }
 
 .container {

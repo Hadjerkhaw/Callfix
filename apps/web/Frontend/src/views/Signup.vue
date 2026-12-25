@@ -69,6 +69,9 @@
             Already have an account?
             <router-link to="/signin">Sign in here</router-link>
           </div>
+          <div class="login-link" style="margin-top: 6px;">
+            <router-link to="/home">← Retour à l'accueil</router-link>
+          </div>
         </form>
       </div>
     </div>
@@ -146,8 +149,9 @@ async function handleSignup() {
 }
 
 .logo-img {
-  position: relative;
-  left: 5px;
+  width: 44px;
+  height: 44px;
+  object-fit: contain;
 }
 
 .tagline {

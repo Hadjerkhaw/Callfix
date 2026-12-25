@@ -112,8 +112,10 @@ body {
 }
 .hero-image img {
   width: 100%;
-  border-radius: 8px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  max-height: 440px;
+  object-fit: cover;
+  border-radius: 12px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
 }
 
 
@@ -300,7 +302,7 @@ body {
 
 .author-info h4 {
   margin-bottom: 5px;
-  color: 123456;
+  color: #123456;
 }
 
 .author-info p {
